@@ -8,7 +8,8 @@
   ],
   "git": {
     "deploymentEnabled": {
-      "codex/beautyflow-critical-flows-20261228": false
+      "codex/beautyflow-critical-flows-20261228": false,
+      "main": false
     }
   }
 }
