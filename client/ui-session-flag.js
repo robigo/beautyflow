@@ -1,0 +1,1 @@
+if(localStorage.getItem('beautyflow-api-token-v1'))document.documentElement.classList.add('restoring-session');

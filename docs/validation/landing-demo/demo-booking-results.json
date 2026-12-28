@@ -1,0 +1,83 @@
+{
+  "checkedAt": "2026-12-28T10:25:03.463Z",
+  "environment": "loopback static preview; synthetic data; headless Edge",
+  "scenarios": [
+    {
+      "name": "create demo appointment: עסק יופי וטיפוח",
+      "status": "PASSED"
+    },
+    {
+      "name": "create demo appointment: מספרת כלבים",
+      "status": "PASSED"
+    },
+    {
+      "name": "create demo appointment: קליניקה",
+      "status": "PASSED"
+    },
+    {
+      "name": "create demo appointment: סטודיו יוגה ופילאטיס",
+      "status": "PASSED"
+    },
+    {
+      "name": "create demo appointment: ריסים וגבות",
+      "status": "PASSED"
+    },
+    {
+      "name": "create demo appointment: איפור",
+      "status": "PASSED"
+    },
+    {
+      "name": "create demo appointment: מורה נהיגה",
+      "status": "PASSED"
+    },
+    {
+      "name": "create demo appointment: דיטיילינג לרכב",
+      "status": "PASSED"
+    },
+    {
+      "name": "create demo appointment: טיפול רגשי",
+      "status": "PASSED"
+    },
+    {
+      "name": "create demo appointment: קליעת צמות אפריקאיות",
+      "status": "PASSED"
+    },
+    {
+      "name": "resource remains available after save/reset/render",
+      "status": "PASSED"
+    },
+    {
+      "name": "missing required resource prevents save",
+      "status": "PASSED"
+    },
+    {
+      "name": "unknown resource ID rejected",
+      "status": "PASSED"
+    },
+    {
+      "name": "closed Saturday still rejected",
+      "status": "PASSED"
+    },
+    {
+      "name": "reload resets demo fixtures",
+      "status": "PASSED"
+    },
+    {
+      "name": "custom trial business gets resource and saves appointment",
+      "status": "PASSED"
+    },
+    {
+      "name": "mobile 390px booking and no page overflow",
+      "status": "PASSED"
+    },
+    {
+      "name": "normal login receives no demo resource or notice",
+      "status": "PASSED"
+    }
+  ],
+  "backendRequests": [],
+  "errors": [],
+  "paidServicesUsed": false,
+  "productionWrites": false,
+  "status": "PASSED"
+}

@@ -1,4 +1,11 @@
 create extension if not exists pgcrypto;
+create extension if not exists btree_gist with schema public;
+
+do $$ begin
+  if exists (select 1 from pg_extension e join pg_namespace n on n.oid=e.extnamespace where e.extname='btree_gist' and n.nspname<>'public') then
+    raise exception 'btree_gist must be in public; review extension placement before running tenant migrations';
+  end if;
+end $$;
 
 create table if not exists public.app_users (
   id uuid primary key default gen_random_uuid(),
@@ -19,3 +26,4 @@ create table if not exists public.businesses (
 );
 
 create index if not exists businesses_owner_id_idx on public.businesses(owner_id);
+

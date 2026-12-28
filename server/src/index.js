@@ -1,6 +1,8 @@
 import 'dotenv/config';
 import crypto from 'node:crypto';
 import express from 'express';
+import { registerCriticalRoutes } from './critical-routes.js';
+import { lockSchedule } from './scheduling.js';
 import cors from 'cors';
 import helmet from 'helmet';
 import { z } from 'zod';
@@ -121,50 +123,7 @@ app.get('/api/businesses/:businessId/workspace', requireAuth, asyncRoute(async (
   res.json({ business: { id: business.id, name: business.name, businessType: business.business_type, publicId: business.public_id }, ...data });
 }));
 
-app.post('/api/businesses/:businessId/appointments', requireAuth, asyncRoute(async (req, res) => {
-  const business = await ownedBusiness(req.user.sub, req.params.businessId);
-  if (!business) return res.status(404).json({ error: 'העסק לא נמצא' });
-  const item = appointmentInput.parse(req.body);
-  assertFutureAppointment(item.startsAt);
-  const row = await withTenant(business.schema_name, async client => {
-    let resourceId = item.resourceId;
-    if (!resourceId) {
-      const availableResources = (await client.query('select id from resources where is_active = true order by created_at')).rows;
-      if (availableResources.length === 1) resourceId = availableResources[0].id;
-      else throw Object.assign(new Error('יש לבחור איש צוות, חדר או משאב עבור התור'), { statusCode: 400 });
-    }
-    const service = item.serviceId ? (await client.query('select id, name, price, duration_minutes, buffer_minutes from services where id = $1 and is_active = true', [item.serviceId])).rows[0] : null;
-    if (item.serviceId && !service) return null;
-    const durationMinutes = service?.duration_minutes ?? 60;
-    const endsAt = new Date(new Date(item.startsAt).getTime() + (durationMinutes + (service?.buffer_minutes ?? 0)) * 60000).toISOString();
-    if (resourceId) {
-      const resource = (await client.query('select id from resources where id = $1 and is_active = true', [resourceId])).rows[0];
-      if (!resource) throw Object.assign(new Error('המשאב אינו זמין'), { statusCode: 400 });
-      if (service) {
-        const mapping = await client.query('select 1 from service_resources where service_id = $1 limit 1', [service.id]);
-        if (mapping.rows[0] && !(await client.query('select 1 from service_resources where service_id = $1 and resource_id = $2', [service.id, resourceId])).rows[0]) {
-          throw Object.assign(new Error('המשאב אינו מבצע שירות זה'), { statusCode: 400 });
-        }
-      }
-      const block = (await client.query('select 1 from time_blocks where (resource_id = $1 or resource_id is null) and starts_at < $3 and ends_at > $2 limit 1', [resourceId, item.startsAt, endsAt])).rows[0];
-      if (block) throw Object.assign(new Error('הזמן שנבחר חסום'), { statusCode: 409 });
-    }
-    const customer = item.phone ? await client.query('insert into customers (full_name, phone) values ($1, $2) on conflict (full_name, phone) do update set full_name = customers.full_name returning id', [item.customerName, item.phone]) : { rows: [] };
-    const result = await client.query('insert into appointments (customer_id, customer_name, phone, service_id, service_name, resource_id, price, starts_at, ends_at, notes, status) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) returning *', [customer.rows[0]?.id ?? null, item.customerName, item.phone ?? null, service?.id ?? null, service?.name ?? item.serviceName, resourceId, service?.price ?? item.price ?? 0, item.startsAt, endsAt, item.notes ?? null, item.status ?? 'ממתין']);
-    return result.rows[0];
-  });
-  if (!row) return res.status(400).json({ error: 'השירות אינו זמין' });
-  res.status(201).json(row);
-}));
-
-app.patch('/api/businesses/:businessId/appointments/:appointmentId', requireAuth, asyncRoute(async (req, res) => {
-  const business = await ownedBusiness(req.user.sub, req.params.businessId);
-  if (!business) return res.status(404).json({ error: 'העסק לא נמצא' });
-  const status = z.enum(['ממתין', 'מאושר', 'הושלם', 'בוטל', 'לא הגיע']).parse(req.body.status);
-  const row = await withTenant(business.schema_name, async client => (await client.query('update appointments set status = $1 where id = $2 returning id, status', [status, req.params.appointmentId])).rows[0]);
-  if (!row) return res.status(404).json({ error: 'התור לא נמצא' });
-  res.json(row);
-}));
+registerCriticalRoutes(app, { pool, withTenant, requireAuth, ownedBusiness });
 
 app.get('/api/businesses/:businessId/resources', requireAuth, asyncRoute(async (req, res) => {
   const business = await ownedBusiness(req.user.sub, req.params.businessId);
@@ -197,7 +156,12 @@ app.post('/api/businesses/:businessId/time-blocks', requireAuth, asyncRoute(asyn
   const business = await ownedBusiness(req.user.sub, req.params.businessId);
   if (!business) return res.status(404).json({ error: 'העסק לא נמצא' });
   const item = timeBlockInput.parse(req.body);
-  const row = await withTenant(business.schema_name, async client => (await client.query('insert into time_blocks (resource_id, starts_at, ends_at, reason) values ($1,$2,$3,$4) returning id, resource_id as "resourceId", starts_at as "startsAt", ends_at as "endsAt", reason', [item.resourceId ?? null, item.startsAt, item.endsAt, item.reason ?? null])).rows[0]);
+  const row = await withTenant(business.schema_name, async client => {
+    await lockSchedule(client);
+    const conflict = await client.query("select 1 from appointments where status <> 'בוטל' and ($1::uuid is null or resource_id=$1) and starts_at < $3 and ends_at > $2 limit 1", [item.resourceId ?? null, item.startsAt, item.endsAt]);
+    if (conflict.rows.length) throw Object.assign(new Error('החסימה חופפת לתור קיים'), { statusCode: 409 });
+    return (await client.query('insert into time_blocks (resource_id, starts_at, ends_at, reason) values ($1,$2,$3,$4) returning *', [item.resourceId ?? null, item.startsAt, item.endsAt, item.reason ?? null])).rows[0];
+  });
   res.status(201).json(row);
 }));
 
@@ -206,6 +170,7 @@ app.put('/api/businesses/:businessId/hours', requireAuth, asyncRoute(async (req,
   if (!business) return res.status(404).json({ error: 'העסק לא נמצא' });
   const hours = businessHoursInput.parse(req.body);
   await withTenant(business.schema_name, async client => {
+    await lockSchedule(client);
     for (const row of hours) {
       await client.query('insert into business_hours (day_of_week, opens_at, closes_at, is_closed) values ($1,$2,$3,$4) on conflict (day_of_week) do update set opens_at = excluded.opens_at, closes_at = excluded.closes_at, is_closed = excluded.is_closed', [row.dayOfWeek, row.isClosed ? null : row.opensAt, row.isClosed ? null : row.closesAt, row.isClosed]);
     }
@@ -225,61 +190,6 @@ app.get('/api/public/businesses/:publicId', asyncRoute(async (req, res) => {
   res.json({ name: business.name, businessType: business.business_type, services: services.rows, resources: resources.rows });
 }));
 
-app.get('/api/public/businesses/:publicId/availability', asyncRoute(async (req, res) => {
-  const query = z.object({ serviceId: z.string().uuid(), resourceId: z.string().uuid(), date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/) }).parse(req.query);
-  const { rows } = await pool.query('select schema_name from public.businesses where public_id = $1 or id = $1', [req.params.publicId]);
-  if (!rows[0]) return res.status(404).json({ error: 'העסק לא נמצא' });
-  const result = await withTenant(rows[0].schema_name, async client => {
-    const [serviceResult, resourceResult, hoursResult, settingsResult] = await Promise.all([
-      client.query('select id, duration_minutes, preparation_minutes, buffer_minutes from services where id = $1 and is_active = true', [query.serviceId]),
-      client.query('select id from resources where id = $1 and is_active = true', [query.resourceId]),
-      client.query('select opens_at, closes_at, is_closed from business_hours where day_of_week = $1', [new Date(`${query.date}T12:00:00Z`).getUTCDay()]),
-      client.query('select slot_length from business_settings where id = true')
-    ]);
-    const service = serviceResult.rows[0], resource = resourceResult.rows[0], hours = hoursResult.rows[0];
-    if (!service || !resource || !hours || hours.is_closed) return { slots: [] };
-    const mapping = await client.query('select 1 from service_resources where service_id = $1 limit 1', [service.id]);
-    if (mapping.rows[0] && !(await client.query('select 1 from service_resources where service_id = $1 and resource_id = $2', [service.id, resource.id])).rows[0]) return { slots: [] };
-    const offset = '+03:00'; // Israel local time; the booking UI and production users are in Israel.
-    const open = new Date(`${query.date}T${hours.opens_at}${offset}`), close = new Date(`${query.date}T${hours.closes_at}${offset}`);
-    const [{ rows: appointments }, { rows: blocks }] = await Promise.all([
-      client.query("select starts_at, ends_at from appointments where resource_id = $1 and status <> 'בוטל' and starts_at < $3 and ends_at > $2", [resource.id, open.toISOString(), close.toISOString()]),
-      client.query('select starts_at, ends_at from time_blocks where (resource_id = $1 or resource_id is null) and starts_at < $3 and ends_at > $2', [resource.id, open.toISOString(), close.toISOString()])
-    ]);
-    const busy = [...appointments, ...blocks];
-    const duration = (service.duration_minutes + service.preparation_minutes + service.buffer_minutes) * 60000;
-    const step = settingsResult.rows[0]?.slot_length ?? 30, slots = [];
-    for (let cursor = open.getTime(); cursor + duration <= close.getTime(); cursor += step * 60000) {
-      const end = cursor + duration;
-      if (cursor > Date.now() && !busy.some(item => new Date(item.starts_at).getTime() < end && new Date(item.ends_at).getTime() > cursor)) slots.push(new Date(cursor).toISOString());
-    }
-    return { slots };
-  });
-  res.json(result);
-}));
-
-app.post('/api/public/businesses/:publicId/appointments', asyncRoute(async (req, res) => {
-  const item = publicAppointmentInput.parse(req.body);
-  assertFutureAppointment(item.startsAt);
-  const { rows } = await pool.query('select schema_name from public.businesses where public_id = $1 or id = $1', [req.params.publicId]);
-  if (!rows[0]) return res.status(404).json({ error: 'העסק לא נמצא' });
-  const appointment = await withTenant(rows[0].schema_name, async client => {
-    const service = (await client.query('select id, name, price, duration_minutes, buffer_minutes from services where id = $1 and is_active = true', [item.serviceId])).rows[0];
-    const resource = (await client.query('select id from resources where id = $1 and is_active = true', [item.resourceId])).rows[0];
-    if (!service || !resource) throw Object.assign(new Error('השירות או המשאב אינם זמינים'), { statusCode: 400 });
-    const mapping = await client.query('select 1 from service_resources where service_id = $1 limit 1', [service.id]);
-    if (mapping.rows[0] && !(await client.query('select 1 from service_resources where service_id = $1 and resource_id = $2', [service.id, resource.id])).rows[0]) {
-      throw Object.assign(new Error('המשאב אינו מבצע שירות זה'), { statusCode: 400 });
-    }
-    const endsAt = new Date(new Date(item.startsAt).getTime() + (service.duration_minutes + service.buffer_minutes) * 60000).toISOString();
-    const block = (await client.query('select 1 from time_blocks where (resource_id = $1 or resource_id is null) and starts_at < $3 and ends_at > $2 limit 1', [resource.id, item.startsAt, endsAt])).rows[0];
-    if (block) throw Object.assign(new Error('הזמן שנבחר כבר אינו זמין'), { statusCode: 409 });
-    const customer = (await client.query('insert into customers (full_name, phone) values ($1,$2) on conflict (full_name, phone) do update set full_name = customers.full_name returning id', [item.customerName, item.phone])).rows[0];
-    return (await client.query("insert into appointments (customer_id, customer_name, phone, service_id, service_name, resource_id, price, starts_at, ends_at, status) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,'ממתין') returning id, starts_at as \"startsAt\", status", [customer.id, item.customerName, item.phone, service.id, service.name, resource.id, service.price, item.startsAt, endsAt])).rows[0];
-  });
-  res.status(201).json(appointment);
-}));
-
 app.post('/api/public/businesses/:publicId/leads', asyncRoute(async (req, res) => {
   const item = leadInput.parse(req.body);
   const { rows } = await pool.query('select schema_name from public.businesses where public_id = $1 or id = $1', [req.params.publicId]);
@@ -289,7 +199,9 @@ app.post('/api/public/businesses/:publicId/leads', asyncRoute(async (req, res) =
 }));
 
 app.use((error, _req, res, _next) => {
-  console.error(error);
+  if (process.env.NODE_ENV !== 'test') console.error(error.message);
+  if (error instanceof RangeError || error.code === '22P02') return res.status(400).json({ error: 'תאריך או מזהה לא תקינים' });
+  if (error.code === '23505') return res.status(409).json({ error: 'הרשומה כבר קיימת' });
   if (error instanceof z.ZodError) return res.status(400).json({ error: 'פרטים לא תקינים', details: error.flatten() });
   if (error.statusCode) return res.status(error.statusCode).json({ error: error.message });
   if (error.code === '23P01') return res.status(409).json({ error: 'הזמן שנבחר כבר נתפס' });
@@ -301,3 +213,4 @@ if (!process.env.VERCEL) {
 }
 
 export default app;
+

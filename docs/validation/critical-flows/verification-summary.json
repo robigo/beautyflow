@@ -1,0 +1,116 @@
+{
+  "status": "LOCAL_CRITICAL_FIXES_VALIDATED_NOT_DEPLOYED",
+  "at": "2026-12-28T09:25:29.849Z",
+  "baseRepository": "robigo/beautyflow",
+  "baseCommit": "424c45e7eb02a486644642d8b0ad2460b02e651c",
+  "scope": [
+    "customer persistence by stable ID",
+    "UUID cancellation",
+    "atomic appointment rescheduling",
+    "Israel winter/summer time",
+    "per-tenant overlap prevention"
+  ],
+  "unitTestsPassed": 6,
+  "integrationScenariosPassed": 19,
+  "realPostgres": "17.12 project-local native instance",
+  "realHeadlessBrowser": "Microsoft Edge; browser timezone America/New_York",
+  "fixtureDataOnly": true,
+  "liveBeautyFlowAccessed": false,
+  "deployed": false,
+  "githubMutated": false,
+  "paidServicesUsed": false,
+  "modelCalls": false,
+  "oldComputerContacted": false,
+  "rmaTouched": false,
+  "testPostgresStopped": true,
+  "temporaryClustersRemoved": true,
+  "resolvedLocally": [
+    "BF-01",
+    "BF-02",
+    "BF-03",
+    "BF-04",
+    "BF-05",
+    "BF-06",
+    "BF-07"
+  ],
+  "openItems": [
+    "BF-08: capacity greater than one is not implemented",
+    "Production data migration and deployment were not performed",
+    "Unrelated lead/waitlist/package/platform flows and charts were not fully validated"
+  ],
+  "files": [
+    {
+      "file": ".gitignore",
+      "sha256": "1a6eb348bd966514375457b1a389475c1a8b29f8097196e8339d876eef7822b4"
+    },
+    {
+      "file": "README.md",
+      "sha256": "eb0b39ea4533d7a703752f215da1a42293ac714dc7264d20cc492fd7b1ebd594"
+    },
+    {
+      "file": "index.html",
+      "sha256": "1e18d3bbb5afea2a2a54ed7654169eccc5a08897b1a9076da2ecc39b0a721a64"
+    },
+    {
+      "file": "booking.html",
+      "sha256": "86daf93261f664f25b5689620ef814f116d84b19278c2f60e3fb07077d6d83fb"
+    },
+    {
+      "file": "client/app.mjs",
+      "sha256": "e0aa7abf218eef50fbee370c77a8981f6ae345cf610bc4f1cbdc486b60d9b4b1"
+    },
+    {
+      "file": "client/ui-shell.js",
+      "sha256": "b139ecd597a16e326e53c1a23a84d494ef5527469ef2e342dca659cd707a0ab8"
+    },
+    {
+      "file": "client/ui-session-flag.js",
+      "sha256": "a7d2d406f40dc967e1805e1eacf9ca2ec679b3a7168d1d40aff40356fe12214f"
+    },
+    {
+      "file": "client/booking.js",
+      "sha256": "2c486302bf456a7ae2c3cef479c2983ccb2fca161d716782488ddc8657fd292b"
+    },
+    {
+      "file": "shared/time-zone.mjs",
+      "sha256": "78e8d6083292127dfa75139bcaa473de75394ffcd0fcb47f29e6c4bab679bb60"
+    },
+    {
+      "file": "server/package.json",
+      "sha256": "f45e77ccf571fc8ba0d82dab16910d1f6334a49efec81f33b8dd74bf1bf7af0c"
+    },
+    {
+      "file": "server/pnpm-lock.yaml",
+      "sha256": "3dbf5edff5d131eba18c6f615bb4215d965318bd33aefb43462526ebe2013f18"
+    },
+    {
+      "file": "server/src/index.js",
+      "sha256": "43ca9b727e269dc3f057d998ba8a79a18bfe9acae4ddb76525747b4a6fec7d50"
+    },
+    {
+      "file": "server/src/critical-routes.js",
+      "sha256": "d225c631ef273d671517a0b546b07b14f55229b9337f333a28ef223b2b7c22d7"
+    },
+    {
+      "file": "server/src/scheduling.js",
+      "sha256": "df78e88fbbc0671770557be3dde1b2aff74313cadb9ff0121422a75ef92661f0"
+    },
+    {
+      "file": "server/sql/001_platform.sql",
+      "sha256": "96a89d97698765acd997d648c8fe8d606609eb889d7ea8774bf0cc7bdb5f14e1"
+    },
+    {
+      "file": "server/sql/tenant-template.sql",
+      "sha256": "22b9e62613a30537419b5b539346e8843fadd9da7d53be69d452811d89a43b12"
+    },
+    {
+      "file": "server/test/time-zone.test.js",
+      "sha256": "5da6db6acec63db699e80fd5ef8a3c36f4203ee75771f319deee88dd22830825"
+    },
+    {
+      "file": "server/test/integration.mjs",
+      "sha256": "a3f083defec8e0ddc1487e70fab75a9dfce8125cac4130a6260c9a379bde2c95"
+    }
+  ],
+  "recordScope": "Immutable evidence from local tests before publishing the review branch; not a report of GitHub-hosted CI."
+}
