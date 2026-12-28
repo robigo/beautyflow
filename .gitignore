@@ -5,3 +5,7 @@ Thumbs.db
 .env.*
 !.env.example
 server/node_modules/
+server/test-artifacts/
+server/.pnpm-store/
+.pnpm-store/
+

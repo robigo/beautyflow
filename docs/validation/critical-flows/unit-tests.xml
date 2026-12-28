@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites>
+	<testcase name="winter 09:00 in Israel is 07:00 UTC" time="0.001274" classname="test" file="server/test/time-zone.test.js"/>
+	<testcase name="summer 09:00 in Israel is 06:00 UTC" time="0.000230" classname="test" file="server/test/time-zone.test.js"/>
+	<testcase name="round trips use Israel rather than the host timezone" time="0.000473" classname="test" file="server/test/time-zone.test.js"/>
+	<testcase name="rejects nonexistent spring clock hour" time="0.000371" classname="test" file="server/test/time-zone.test.js"/>
+	<testcase name="rejects ambiguous autumn clock hour" time="0.000177" classname="test" file="server/test/time-zone.test.js"/>
+	<testcase name="rejects invalid calendar dates and wall-clock times" time="0.000115" classname="test" file="server/test/time-zone.test.js"/>
+	<!-- tests 6 -->
+	<!-- suites 0 -->
+	<!-- pass 6 -->
+	<!-- fail 0 -->
+	<!-- cancelled 0 -->
+	<!-- skipped 0 -->
+	<!-- todo 0 -->
+	<!-- duration_ms 86.9453 -->
+</testsuites>

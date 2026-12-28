@@ -1,0 +1,88 @@
+{
+  "status": "PASSED",
+  "at": "2026-12-28T09:21:19.108Z",
+  "postgres": "17.12 project-local native instance",
+  "businessData": "synthetic fixtures only",
+  "network": "loopback only during tests; Chart CDN request intercepted with a local stub",
+  "productionServicesAccessed": false,
+  "systemUserOrServiceCreated": false,
+  "testPostgresStopped": true,
+  "results": [
+    {
+      "name": "two isolated business owners and tenant schemas",
+      "status": "passed"
+    },
+    {
+      "name": "every tenant has its own exclusion constraint",
+      "status": "passed"
+    },
+    {
+      "name": "create independent customers with shared phone numbers",
+      "status": "passed"
+    },
+    {
+      "name": "customer ownership and tenant isolation",
+      "status": "passed"
+    },
+    {
+      "name": "create appointments linked to stable customer IDs",
+      "status": "passed"
+    },
+    {
+      "name": "customer edit persists and does not change family member",
+      "status": "passed"
+    },
+    {
+      "name": "cancel UUID appointment and release its slot",
+      "status": "passed"
+    },
+    {
+      "name": "reschedule keeps ID and releases the previous interval",
+      "status": "passed"
+    },
+    {
+      "name": "overlap rejected and parallel HTTP bookings accept one only",
+      "status": "passed"
+    },
+    {
+      "name": "failed conflicting move rolls back the original appointment",
+      "status": "passed"
+    },
+    {
+      "name": "public booking rejects closed days and outside business hours",
+      "status": "passed"
+    },
+    {
+      "name": "preparation and buffer reserve the full interval",
+      "status": "passed"
+    },
+    {
+      "name": "manual block checked at save time and cannot cover existing booking",
+      "status": "passed"
+    },
+    {
+      "name": "public booking checks a changed opening-hours policy again",
+      "status": "passed"
+    },
+    {
+      "name": "native PostgreSQL exclusion survives concurrent direct transactions in both tenants",
+      "status": "passed"
+    },
+    {
+      "name": "valid public booking persists as a new customer and appointment",
+      "status": "passed"
+    },
+    {
+      "name": "browser saves and reloads customers, moves and cancels a real UUID using Israel time",
+      "status": "passed"
+    },
+    {
+      "name": "tenant provisioning is idempotent and repairs a missing tenant constraint",
+      "status": "passed"
+    },
+    {
+      "name": "migration fails safely on legacy overlaps without deleting data",
+      "status": "passed"
+    }
+  ]
+}
