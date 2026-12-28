@@ -1,0 +1,23 @@
+{
+  "checkedAt": "2026-12-28T10:19:24.070Z",
+  "url": "https://robigo.github.io/beautyflow/?demo=1",
+  "credentialsEntered": false,
+  "backendWritesSent": false,
+  "blockedBackendRequests": [],
+  "errors": [],
+  "httpStatus": 200,
+  "selectorVisible": true,
+  "businessTypes": 10,
+  "dashboardVisible": true,
+  "initialAppointments": 3,
+  "cancellationBackendAttempt": false,
+  "resourceOptions": 0,
+  "invalidBookingFields": [
+    {
+      "id": "bookResource",
+      "message": "Please select an item in the list."
+    }
+  ],
+  "mobileHorizontalOverflow": false,
+  "status": "ISSUES_FOUND"
+}
